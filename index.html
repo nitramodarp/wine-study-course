@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Somm Notebook — Wine Region Study Course</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; }
+    body {
+      background: #1A0A0F;
+      color: #F0E6D3;
+      font-family: 'Crimson Text', Georgia, serif;
+    }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #1A0A0F; }
+    ::-webkit-scrollbar-thumb { background: #6B1E3C; border-radius: 2px; }
+
+    /* API Key Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; backdrop-filter: blur(4px);
+    }
+    .modal-box {
+      background: #1E0A14;
+      border: 1px solid rgba(201,168,76,0.4);
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 480px;
+      width: 90%;
+    }
+    .modal-box h2 {
+      font-family: 'Playfair Display', serif;
+      color: #C9A84C;
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+    .modal-box p {
+      color: #9A7E6F;
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .modal-box a { color: #C9A84C; }
+    .api-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(201,168,76,0.35);
+      border-radius: 8px;
+      color: #F0E6D3;
+      font-family: 'Crimson Text', serif;
+      font-size: 16px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .api-input:focus { border-color: #C9A84C; }
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: #6B1E3C;
+      border: 1px solid rgba(201,168,76,0.4);
+      border-radius: 8px;
+      color: #C9A84C;
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover { background: #7D2448; }
+
+    /* Layout */
+    .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .header {
+      border-bottom: 1px solid rgba(201,168,76,0.3);
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0,0,0,0.35);
+      flex-shrink: 0;
+    }
+    .header-eyebrow {
+      font-size: 10px;
+      letter-spacing: 5px;
+      color: #C9A84C;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #F0E6D3;
+    }
+    .header-right { text-align: right; display: none; }
+    @media (min-width: 600px) { .header-right { display: block; } }
+    .header-factors { font-size: 10px; letter-spacing: 2px; color: #C9A84C; text-transform: uppercase; }
+    .header-sub { font-size: 11px; color: #9A7E6F; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(201,168,76,0.2);
+      background: rgba(0,0,0,0.2);
+      padding: 0 28px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #9A7E6F;
+      font-family: 'Crimson Text', serif;
+      font-size: 15px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .tab-btn.active {
+      color: #C9A84C;
+      border-bottom-color: #C9A84C;
+      background: rgba(107,30,60,0.3);
+    }
+    .tab-btn:hover:not(.active) { color: #D4B896; }
+
+    /* Body */
+    .body { display: flex; flex: 1; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      border-right: 1px solid rgba(201,168,76,0.15);
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    @media (max-width: 600px) { .sidebar { width: 160px; } }
+    .world-header {
+      padding: 10px 14px;
+      background: rgba(107,30,60,0.3);
+      border-bottom: 1px solid rgba(201,168,76,0.1);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 12px;
+      color: #C9A84C;
+      letter-spacing: 1px;
+    }
+    .country-header {
+      padding: 8px 14px 8px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: #D4B896;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .country-header:hover { background: rgba(107,30,60,0.2); }
+    .region-item {
+      padding: 6px 14px 6px 28px;
+      font-size: 12px;
+      color: #9A7E6F;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      border-left: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .region-item:hover { background: rgba(107,30,60,0.25); color: #D4B896; }
+    .region-item.active { background: rgba(107,30,60,0.35); color: #C9A84C; border-left-color: #C9A84C; }
+
+    /* Main area */
+    .main { flex: 1; overflow-y: auto; padding: 24px 28px; }
+
+    /* Empty state */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; height: 100%; text-align: center; opacity: 0.55;
+    }
+    .empty-state .icon { font-size: 44px; margin-bottom: 14px; }
+    .empty-state h2 { font-family: 'Playfair Display', serif; font-size: 20px; color: #C9A84C; margin-bottom: 8px; }
+    .empty-state p { font-size: 15px; color: #9A7E6F; max-width: 340px; line-height: 1.6; }
+
+    /* Region header */
+    .region-title { font-family: 'Playfair Display', serif; font-size: 26px; color: #F0E6D3; margin-bottom: 4px; }
+    .region-sub { font-size: 12px; color: #9A7E6F; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 22px; }
+
+    /* Factor grid */
+    .factor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+    @media (max-width: 700px) { .factor-grid { grid-template-columns: repeat(2, 1fr); } }
+    .factor-btn-card {
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(200,160,100,0.2);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .factor-btn-card:hover { border-color: rgba(200,160,100,0.45); transform: translateY(-1px); }
+    .factor-btn-card.active { border-color: rgba(200,160,100,0.6); }
+    .factor-icon { font-size: 18px; margin-bottom: 5px; }
+    .factor-label { font-family: 'Crimson Text', serif; font-size: 13px; color: #D4B896; font-weight: 600; }
+
+    /* Content box */
+    .content-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .content-header {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(201,168,76,0.15);
+      padding-bottom: 14px;
+    }
+    .content-factor-name { font-family: 'Playfair Display', serif; font-size: 18px; color: #C9A84C; }
+    .content-region-name { font-size: 12px; color: #9A7E6F; margin-top: 1px; }
+    .section-label {
+      font-size: 10px; letter-spacing: 3px; color: #C9A84C;
+      text-transform: uppercase; margin-bottom: 8px;
+    }
+    .key-points { margin: 0 0 18px 0; padding-left: 18px; color: #D4B896; font-size: 15px; line-height: 1.7; }
+    .key-points li { margin-bottom: 6px; }
+    .why-box {
+      margin-bottom: 16px;
+      padding: 13px 16px;
+      background: rgba(107,30,60,0.2);
+      border-left: 3px solid #8B3A52;
+      border-radius: 0 8px 8px 0;
+    }
+    .why-text { color: #D4B896; font-size: 15px; line-height: 1.7; }
+    .shortcut-box {
+      padding: 13px 16px;
+      background: rgba(201,168,76,0.07);
+      border: 1px solid rgba(201,168,76,0.22);
+      border-radius: 8px;
+    }
+    .shortcut-text { color: #F0E6D3; font-size: 15px; line-height: 1.6; font-style: italic; }
+
+    /* Loading shimmer */
+    .shimmer-line {
+      height: 14px; border-radius: 4px; margin-bottom: 10px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+    /* Quiz tab */
+    .quiz-wrap { max-width: 660px; margin: 0 auto; }
+    .quiz-title { font-family: 'Playfair Display', serif; font-size: 22px; color: #C9A84C; margin-bottom: 6px; }
+    .quiz-sub { font-size: 15px; color: #9A7E6F; margin-bottom: 24px; }
+    .controls { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: flex-end; }
+    .ctrl-group { flex: 1; min-width: 160px; }
+    .ctrl-label { font-size: 10px; letter-spacing: 2px; color: #9A7E6F; text-transform: uppercase; margin-bottom: 6px; }
+    .ctrl-select {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 6px;
+      color: #F0E6D3;
+      font-family: 'Crimson Text', serif;
+      font-size: 15px;
+      outline: none;
+    }
+    .ctrl-select:focus { border-color: #C9A84C; }
+    .draw-btn {
+      padding: 10px 24px;
+      background: #6B1E3C;
+      border: 1px solid rgba(201,168,76,0.4);
+      border-radius: 6px;
+      color: #C9A84C;
+      font-family: 'Crimson Text', serif;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .draw-btn:hover { background: #7D2448; }
+    .draw-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Flip card */
+    .flip-card { perspective: 1000px; cursor: pointer; height: 280px; }
+    .flip-inner {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.6s;
+    }
+    .flip-inner.flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card-front {
+      background: linear-gradient(135deg, #2D0F1A 0%, #1A0A0F 100%);
+      border: 1px solid rgba(201,168,76,0.35);
+    }
+    .card-back {
+      background: linear-gradient(135deg, #1E0A14 0%, #2D1020 100%);
+      border: 1px solid #C9A84C;
+      transform: rotateY(180deg);
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .card-region { font-size: 11px; letter-spacing: 3px; color: #C9A84C; text-transform: uppercase; }
+    .card-factor-label { font-size: 11px; color: #6B4A3A; letter-spacing: 1px; margin-top: 2px; }
+    .card-q-label { font-size: 10px; color: #6B4A3A; letter-spacing: 1px; text-transform: uppercase; }
+    .card-question {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px; color: #F0E6D3;
+      line-height: 1.5; text-align: center;
+    }
+    .card-answer { font-family: 'Crimson Text', serif; font-size: 16px; color: #F0E6D3; line-height: 1.7; text-align: center; }
+    .card-hint { text-align: center; font-size: 12px; color: #6B4A3A; font-style: italic; }
+    .card-flip-cue { text-align: center; font-size: 12px; color: #6B4A3A; }
+    .next-btn {
+      display: block; margin: 18px auto 0;
+      padding: 10px 32px;
+      background: rgba(107,30,60,0.4);
+      border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 6px;
+      color: #C9A84C;
+      font-family: 'Crimson Text', serif;
+      font-size: 15px; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .next-btn:hover { background: rgba(107,30,60,0.6); }
+    .card-placeholder {
+      height: 280px;
+      background: rgba(255,255,255,0.02);
+      border: 1px dashed rgba(201,168,76,0.15);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; opacity: 0.5;
+    }
+
+    /* Notes tab */
+    .notes-wrap { max-width: 760px; margin: 0 auto; }
+    .notes-title { font-family: 'Playfair Display', serif; font-size: 22px; color: #C9A84C; margin-bottom: 6px; }
+    .notes-sub { font-size: 15px; color: #9A7E6F; margin-bottom: 24px; }
+    .note-card { margin-bottom: 16px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.07); }
+    .note-card-header {
+      padding: 14px 22px;
+      display: flex; align-items: center; gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .note-card-title { font-family: 'Playfair Display', serif; font-size: 16px; color: #C9A84C; }
+    .note-card-headline { font-size: 13px; color: #9A7E6F; font-style: italic; margin-top: 1px; }
+    .note-card-body { padding: 16px 22px; font-size: 15px; line-height: 1.7; }
+    .climate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 500px) { .climate-grid { grid-template-columns: 1fr; } }
+    .climate-col { padding: 10px 14px; border-radius: 6px; }
+    .climate-col-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+    .climate-col-text { color: #D4B896; font-size: 14px; line-height: 1.6; }
+    .note-list { margin: 0 0 14px 0; padding-left: 18px; color: #D4B896; }
+    .note-list li { margin-bottom: 5px; }
+    .note-question { margin-bottom: 10px; color: #B8A090; font-style: italic; }
+    .tip-box {
+      padding: 10px 14px;
+      background: rgba(201,168,76,0.07);
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .tip-label { font-size: 10px; letter-spacing: 2px; color: #C9A84C; text-transform: uppercase; }
+
+    /* Key prompt banner */
+    .key-banner {
+      margin-bottom: 14px;
+      padding: 12px 18px;
+      background: rgba(201,168,76,0.08);
+      border: 1px solid rgba(201,168,76,0.25);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .key-banner-text { font-size: 14px; color: #D4B896; }
+    .key-banner-btn {
+      padding: 6px 16px;
+      background: rgba(107,30,60,0.5);
+      border: 1px solid rgba(201,168,76,0.3);
+      border-radius: 5px;
+      color: #C9A84C;
+      font-family: 'Crimson Text', serif;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useCallback } = React;
+
+const REGIONS = {
+  "Old World": {
+    "France": ["Bordeaux","Burgundy","Champagne","Rhône Valley","Loire Valley","Alsace","Languedoc-Roussillon","Provence","Beaujolais","Jura & Savoie"],
+    "Italy": ["Piedmont","Tuscany","Veneto","Sicily","Campania","Friuli-Venezia Giulia","Trentino-Alto Adige","Sardinia","Umbria","Abruzzo"],
+    "Spain": ["Rioja","Ribera del Duero","Priorat","Rías Baixas","Jerez (Sherry)","Cava","Penedès","Rueda","Toro","Bierzo"],
+    "Germany": ["Mosel","Rheingau","Rheinhessen","Pfalz","Franken","Baden","Nahe","Württemberg"],
+    "Portugal": ["Douro","Vinho Verde","Alentejo","Dão","Bairrada","Madeira","Setúbal"],
+    "Austria": ["Wachau","Kamptal","Burgenland","Steiermark"],
+    "Greece": ["Santorini","Naoussa","Nemea","Crete"],
+    "Hungary & Eastern Europe": ["Tokaj","Eger","Villány","Priorat"]
+  },
+  "New World": {
+    "USA": ["Napa Valley","Sonoma","Willamette Valley","Walla Walla","Santa Barbara","Finger Lakes","Virginia","Texas Hill Country"],
+    "Australia": ["Barossa Valley","McLaren Vale","Margaret River","Eden Valley","Clare Valley","Yarra Valley","Hunter Valley","Coonawarra"],
+    "New Zealand": ["Marlborough","Central Otago","Hawke's Bay","Waiheke Island"],
+    "Argentina": ["Mendoza","Patagonia","Salta","San Juan"],
+    "Chile": ["Maipo Valley","Colchagua","Casablanca Valley","Maule Valley","Elqui Valley"],
+    "South Africa": ["Stellenbosch","Swartland","Franschhoek","Robertson","Walker Bay"],
+    "Other": ["Okanagan Valley (Canada)","Baja California (Mexico)","Canary Islands","Uruguay"]
+  }
+};
+
+const SIX_FACTORS = ["Climate","Soils","Grape Varieties","History","Winemaking Traditions","Classic Producers"];
+const FACTOR_ICONS = { "Climate":"🌡️","Soils":"🪨","Grape Varieties":"🍇","History":"📜","Winemaking Traditions":"🏺","Classic Producers":"🏰" };
+
+const NOTES_DATA = [
+  {
+    factor: "Climate", icon: "🌡️",
+    headline: "Climate determines wine style above all else",
+    type: "climate",
+    coolClimate: "Higher acidity · Lighter body · Citrus & red fruit · Lower alcohol",
+    warmClimate: "Lower acidity · Fuller body · Dark fruit & jam · Higher alcohol",
+    question: "Where does this region sit — cool, moderate, or warm? Continental, maritime, or Mediterranean?",
+    tip: "High acid + restrained fruit = cool climate. Opulent, low-acid = warm. Always start here."
+  },
+  {
+    factor: "Soils", icon: "🪨",
+    headline: "Soils shape drainage, minerality & vine stress",
+    type: "list",
+    items: ["Limestone → high acidity, mineral backbone (Burgundy, Champagne)","Clay → water retention, full body, dark fruit","Granite → fresh acidity, floral notes, elegance","Volcanic → salinity, smoky minerality (Santorini, Etna)","Gravel → drainage forces deep roots, concentrated fruit (Médoc)"],
+    question: "What does the soil force the vine to do? Struggle = concentration. Easy = dilution.",
+    tip: "Wet stone / chalk minerality often signals limestone. Smoky, saline = volcanic."
+  },
+  {
+    factor: "Grape Varieties", icon: "🍇",
+    headline: "Grapes are the vocabulary; region is the accent",
+    type: "text",
+    question: "Which varieties thrive here and why? Match them back to the climate and soil.",
+    tip: "Know each grape's signature: Nebbiolo = tar & roses. Riesling = petrol. Tempranillo = leather & red cherry. Then ask — does this region bring out that signature?"
+  },
+  {
+    factor: "History", icon: "📜",
+    headline: "History explains the rules, appellations & prestige hierarchy",
+    type: "list",
+    items: ["Monastic influence shaped Burgundy, Rheingau, and Rioja","Phylloxera (1860s–1880s) reset nearly all of Europe's vineyards","Appellation laws often codify centuries of trial and error","Colonial history explains Malbec in Argentina and Carménère in Chile"],
+    question: null,
+    tip: "Old World = place defines the wine (Burgundy over Pinot Noir). New World = grape defines the wine (Napa Cab)."
+  },
+  {
+    factor: "Winemaking Traditions", icon: "🏺",
+    headline: "Tradition vs. innovation — where does the region sit?",
+    type: "list",
+    items: ["Barrel aging: new oak adds vanilla/toast; old oak preserves fruit","Carbonic maceration (Beaujolais) = light, fruity, minimal tannin","Oxidative aging (Sherry, Jura) = nutty, waxy, complex","Whole cluster vs. destemmed = structural complexity vs. pure fruit","Indigenous vs. cultivated yeast = terroir expression vs. consistency"],
+    question: null,
+    tip: "New oak = vanilla and toast. No oak = pure fruit. Oxidation = nuttiness. These are always in the glass."
+  },
+  {
+    factor: "Classic Producers", icon: "🏰",
+    headline: "Producers are benchmarks — they define what 'correct' tastes like",
+    type: "text",
+    question: "Who are the 3–5 reference producers for this region? What makes them the benchmark?",
+    tip: "In a blind tasting, classic producer = textbook example of the region. Knowing benchmarks calibrates your palate to what 'correct' means."
+  }
+];
+
+function ApiKeyModal({ onSave }) {
+  const [key, setKey] = useState('');
+  return (
+    <div className="modal-overlay">
+      <div className="modal-box">
+        <h2>🔑 Add Your API Key</h2>
+        <p>
+          This app uses the Claude AI to generate study content. You'll need a free Anthropic API key to use it.<br /><br />
+          Get one at <a href="https://console.anthropic.com" target="_blank" rel="noreferrer">console.anthropic.com</a> — it takes about 2 minutes. Your key stays in your browser only.
+        </p>
+        <input
+          className="api-input"
+          type="password"
+          placeholder="sk-ant-..."
+          value={key}
+          onChange={e => setKey(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && key.startsWith('sk-') && onSave(key)}
+        />
+        <button className="btn-primary" onClick={() => onSave(key)} disabled={!key.startsWith('sk-')}>
+          Save Key & Start Studying
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem('somm_key') || '');
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [tab, setTab] = useState('study');
+  const [selectedRegion, setSelectedRegion] = useState(null);
+  const [selectedFactor, setSelectedFactor] = useState(null);
+  const [factorCache, setFactorCache] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [expandedWorld, setExpandedWorld] = useState('Old World');
+  const [expandedCountry, setExpandedCountry] = useState(null);
+  const [quizRegion, setQuizRegion] = useState('');
+  const [quizDiff, setQuizDiff] = useState('intermediate');
+  const [flashcard, setFlashcard] = useState(null);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+
+  const saveKey = (k) => {
+    localStorage.setItem('somm_key', k);
+    setApiKey(k);
+    setShowKeyModal(false);
+  };
+
+  const callClaude = async (prompt) => {
+    const key = apiKey || localStorage.getItem('somm_key');
+    if (!key) { setShowKeyModal(true); return null; }
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    if (data.error) { alert('API Error: ' + data.error.message); return null; }
+    return data.content?.[0]?.text || '';
+  };
+
+  const fetchFactor = async (region, factor) => {
+    setSelectedFactor(factor);
+    const key = `${region}::${factor}`;
+    if (factorCache[key]) return;
+    setLoading(true);
+    const text = await callClaude(`You are a Master Sommelier teaching a liquor store professional (with years of product knowledge but no formal wine training) about wine regions.
+For the wine region "${region}", explain the factor "${factor}" concisely but with real depth — the kind of insider knowledge that connects to blind tasting and understanding why the wine tastes the way it does.
+
+Format your response using these EXACT headers:
+**Key Points** (3–5 bullet points, each 1–2 sentences)
+**Why It Matters for Tasting** (1–2 sentences connecting this factor to the glass)
+**Somm Shortcut** (one memorable hook or mnemonic)
+
+Be specific, vivid, and avoid generic textbook language. Think like a working somm.`);
+    if (text) setFactorCache(prev => ({ ...prev, [key]: text }));
+    setLoading(false);
+  };
+
+  const drawCard = async () => {
+    if (!quizRegion) return;
+    setQuizLoading(true);
+    setFlipped(false);
+    setFlashcard(null);
+    const diffMap = {
+      beginner: 'basic facts a wine enthusiast should know',
+      intermediate: 'specific details a WSET Level 3 student should know',
+      advanced: 'precise details a Court of Master Sommeliers Advanced candidate needs'
+    };
+    const factor = SIX_FACTORS[Math.floor(Math.random() * SIX_FACTORS.length)];
+    const text = await callClaude(`Generate ONE flashcard about the wine region "${quizRegion}", focused on the factor "${factor}".
+Difficulty: ${diffMap[quizDiff]}
+Respond ONLY with valid JSON (no markdown, no backticks):
+{"question":"...","answer":"...","factor":"${factor}","hint":"one word"}`);
+    if (text) {
+      try {
+        setFlashcard(JSON.parse(text.trim()));
+      } catch {
+        setFlashcard({ question: `What makes ${quizRegion} distinctive in terms of ${factor}?`, answer: 'Response parsing failed — try drawing another card.', factor, hint: 'retry' });
+      }
+    }
+    setQuizLoading(false);
+  };
+
+  const parseSections = (text) => {
+    if (!text) return {};
+    const kp = text.match(/\*\*Key Points\*\*([\s\S]*?)(?=\*\*Why It Matters|\*\*Somm Shortcut|$)/);
+    const wm = text.match(/\*\*Why It Matters for Tasting\*\*([\s\S]*?)(?=\*\*Somm Shortcut|$)/);
+    const sc = text.match(/\*\*Somm Shortcut\*\*([\s\S]*?)$/);
+    return {
+      keyPoints: kp?.[1]?.trim(),
+      why: wm?.[1]?.trim(),
+      shortcut: sc?.[1]?.trim()
+    };
+  };
+
+  const allRegions = Object.values(REGIONS).flatMap(c => Object.values(c).flat()).sort();
+
+  return (
+    <div className="app">
+      {showKeyModal && <ApiKeyModal onSave={saveKey} />}
+
+      <div className="header">
+        <div>
+          <div className="header-eyebrow">The Somm Notebook</div>
+          <h1>Wine Region Study Course</h1>
+        </div>
+        <div className="header-right">
+          <div className="header-factors">The 6-Factor Method</div>
+          <div className="header-sub">Climate · Soils · Grapes · History · Winemaking · Producers</div>
+        </div>
+      </div>
+
+      <div className="tabs">
+        {[['study','📚 Study'],['quiz','🃏 Quiz'],['notes','📋 Framework']].map(([id, label]) => (
+          <button key={id} className={`tab-btn${tab===id?' active':''}`} onClick={() => setTab(id)}>{label}</button>
+        ))}
+        <button className="tab-btn" style={{marginLeft:'auto'}} onClick={() => setShowKeyModal(true)}>🔑 API Key</button>
+      </div>
+
+      <div className="body">
+
+        {/* STUDY TAB */}
+        {tab === 'study' && (
+          <>
+            <div className="sidebar">
+              {Object.entries(REGIONS).map(([world, countries]) => (
+                <div key={world}>
+                  <div className="world-header" onClick={() => setExpandedWorld(expandedWorld===world?null:world)}>
+                    <span>{world}</span>
+                    <span>{expandedWorld===world?'▾':'▸'}</span>
+                  </div>
+                  {expandedWorld===world && Object.entries(countries).map(([country, regions]) => (
+                    <div key={country}>
+                      <div className="country-header" onClick={() => setExpandedCountry(expandedCountry===country?null:country)}>
+                        <span>{country}</span>
+                        <span style={{color:'#6B4A3A',fontSize:10}}>{expandedCountry===country?'▾':'▸'}</span>
+                      </div>
+                      {expandedCountry===country && regions.map(r => (
+                        <div key={r} className={`region-item${selectedRegion===r?' active':''}`}
+                          onClick={() => { setSelectedRegion(r); setSelectedFactor(null); }}>
+                          {r}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <div className="main">
+              {!apiKey && (
+                <div className="key-banner">
+                  <span className="key-banner-text">⚠️ Add your Anthropic API key to unlock AI-generated study content.</span>
+                  <button className="key-banner-btn" onClick={() => setShowKeyModal(true)}>Add Key</button>
+                </div>
+              )}
+              {!selectedRegion ? (
+                <div className="empty-state">
+                  <div className="icon">🗺️</div>
+                  <h2>Select a Region to Begin</h2>
+                  <p>Choose any wine region from the sidebar. We'll decode it through the six factors every sommelier uses.</p>
+                </div>
+              ) : (
+                <>
+                  <div className="region-title">{selectedRegion}</div>
+                  <div className="region-sub">Decoded through the 6-factor framework</div>
+                  <div className="factor-grid">
+                    {SIX_FACTORS.map(f => (
+                      <button key={f} className={`factor-btn-card${selectedFactor===f?' active':''}`}
+                        style={selectedFactor===f ? {background:'rgba(107,30,60,0.3)'} : {}}
+                        onClick={() => fetchFactor(selectedRegion, f)}>
+                        <div className="factor-icon">{FACTOR_ICONS[f]}</div>
+                        <div className="factor-label">{f}</div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {selectedFactor && (
+                    <div className="content-box">
+                      <div className="content-header">
+                        <span style={{fontSize:22}}>{FACTOR_ICONS[selectedFactor]}</span>
+                        <div>
+                          <div className="content-factor-name">{selectedFactor}</div>
+                          <div className="content-region-name">{selectedRegion}</div>
+                        </div>
+                      </div>
+                      {loading ? (
+                        <div>
+                          {[80,95,72].map((w,i) => (
+                            <div key={i} className="shimmer-line" style={{width:`${w}%`}} />
+                          ))}
+                          <div style={{fontSize:13,color:'#6B4A3A',marginTop:14,fontStyle:'italic'}} className="pulse">Consulting the cellar book…</div>
+                        </div>
+                      ) : (() => {
+                        const cacheKey = `${selectedRegion}::${selectedFactor}`;
+                        const s = parseSections(factorCache[cacheKey]);
+                        if (!s.keyPoints && !s.why) return (
+                          <div style={{color:'#9A7E6F',fontStyle:'italic',fontSize:15}}>Click a factor button above to load content.</div>
+                        );
+                        const bullets = (text) => text?.split('\n').filter(l=>l.trim()).map((l,i) => (
+                          <li key={i}>{l.replace(/^[•\-\*]\s*/,'')}</li>
+                        ));
+                        return (
+                          <div>
+                            {s.keyPoints && (<>
+                              <div className="section-label">Key Points</div>
+                              <ul className="key-points">{bullets(s.keyPoints)}</ul>
+                            </>)}
+                            {s.why && (
+                              <div className="why-box">
+                                <div className="section-label">Why It Matters for Tasting</div>
+                                <div className="why-text">{s.why}</div>
+                              </div>
+                            )}
+                            {s.shortcut && (
+                              <div className="shortcut-box">
+                                <div className="section-label">⚡ Somm Shortcut</div>
+                                <div className="shortcut-text">{s.shortcut.replace(/^[•\-\*]\s*/,'')}</div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* QUIZ TAB */}
+        {tab === 'quiz' && (
+          <div className="main">
+            {!apiKey && (
+              <div className="key-banner">
+                <span className="key-banner-text">⚠️ Add your Anthropic API key to generate flashcards.</span>
+                <button className="key-banner-btn" onClick={() => setShowKeyModal(true)}>Add Key</button>
+              </div>
+            )}
+            <div className="quiz-wrap">
+              <div className="quiz-title">Flashcard Quiz</div>
+              <div className="quiz-sub">Test your region knowledge. Click the card to reveal the answer.</div>
+              <div className="controls">
+                <div className="ctrl-group">
+                  <div className="ctrl-label">Region</div>
+                  <select className="ctrl-select" value={quizRegion} onChange={e => setQuizRegion(e.target.value)}>
+                    <option value="">— Pick a region —</option>
+                    {allRegions.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div className="ctrl-group" style={{maxWidth:200}}>
+                  <div className="ctrl-label">Difficulty</div>
+                  <select className="ctrl-select" value={quizDiff} onChange={e => setQuizDiff(e.target.value)}>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate (WSET 3)</option>
+                    <option value="advanced">Advanced (CMS)</option>
+                  </select>
+                </div>
+                <button className="draw-btn" onClick={drawCard} disabled={!quizRegion || quizLoading}>
+                  {quizLoading ? 'Pouring…' : 'Draw Card'}
+                </button>
+              </div>
+
+              {quizLoading && (
+                <div className="card-placeholder">
+                  <div>
+                    <div style={{fontSize:32,marginBottom:10}}>🍷</div>
+                    <div style={{color:'#9A7E6F',fontStyle:'italic'}} className="pulse">Pulling from the cellar…</div>
+                  </div>
+                </div>
+              )}
+
+              {flashcard && !quizLoading && (
+                <>
+                  <div className="flip-card" onClick={() => setFlipped(!flipped)}>
+                    <div className={`flip-inner${flipped?' flipped':''}`}>
+                      <div className="flip-face card-front">
+                        <div className="card-top">
+                          <div>
+                            <div className="card-region">{quizRegion}</div>
+                            <div className="card-factor-label">{flashcard.factor}</div>
+                          </div>
+                          <div className="card-q-label">Q</div>
+                        </div>
+                        <div className="card-question">{flashcard.question}</div>
+                        <div className="card-hint">Hint: {flashcard.hint} · Tap to reveal</div>
+                      </div>
+                      <div className="flip-face card-back">
+                        <div style={{textAlign:'right',fontSize:10,color:'#C9A84C',letterSpacing:2,textTransform:'uppercase'}}>Answer</div>
+                        <div className="card-answer">{flashcard.answer}</div>
+                        <div className="card-flip-cue">Tap to flip back</div>
+                      </div>
+                    </div>
+                  </div>
+                  <button className="next-btn" onClick={drawCard}>Next Card →</button>
+                </>
+              )}
+
+              {!flashcard && !quizLoading && (
+                <div className="card-placeholder">
+                  <div>
+                    <div style={{fontSize:32,marginBottom:10}}>🃏</div>
+                    <div style={{color:'#9A7E6F',fontSize:15}}>Select a region and draw your first card</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* NOTES TAB */}
+        {tab === 'notes' && (
+          <div className="main">
+            <div className="notes-wrap">
+              <div className="notes-title">The 6-Factor Framework</div>
+              <div className="notes-sub">Your master reference for decoding any wine region in the world</div>
+              {NOTES_DATA.map(({ factor, icon, headline, type, coolClimate, warmClimate, items, question, tip }) => (
+                <div key={factor} className="note-card">
+                  <div className="note-card-header" style={{background:'rgba(107,30,60,0.15)'}}>
+                    <span style={{fontSize:20}}>{icon}</span>
+                    <div>
+                      <div className="note-card-title">{factor}</div>
+                      <div className="note-card-headline">{headline}</div>
+                    </div>
+                  </div>
+                  <div className="note-card-body">
+                    {type === 'climate' && (
+                      <div className="climate-grid">
+                        <div className="climate-col" style={{background:'rgba(74,103,150,0.15)',borderLeft:'3px solid #4A6796'}}>
+                          <div className="climate-col-label" style={{color:'#7AA0C4'}}>Cool Climate</div>
+                          <div className="climate-col-text">{coolClimate}</div>
+                        </div>
+                        <div className="climate-col" style={{background:'rgba(150,80,40,0.15)',borderLeft:'3px solid #965028'}}>
+                          <div className="climate-col-label" style={{color:'#C47A50'}}>Warm Climate</div>
+                          <div className="climate-col-text">{warmClimate}</div>
+                        </div>
+                      </div>
+                    )}
+                    {type === 'list' && items && (
+                      <ul className="note-list">{items.map((item,i) => <li key={i}>{item}</li>)}</ul>
+                    )}
+                    {question && <div className="note-question">❓ {question}</div>}
+                    <div className="tip-box">
+                      <span className="tip-label">⚡ Blind Tasting Tip  </span>
+                      <span style={{color:'#F0E6D3'}}>{tip}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
